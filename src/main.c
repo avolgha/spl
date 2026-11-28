@@ -6,11 +6,13 @@
 
 int main(int argc, char **argv) {
   args_t args = {.src = NULL, .dumpStack = false};
-  parse_args(&args, argc, argv);
+  if (parse_args(&args, argc, argv) != 0) {
+    return 1;
+  }
 
   stack_t stack = {.items = {0}, .length = 0};
   size_t i = 0;
-  int parse_result = parse_expression(&stack, args.src, &i);
+  int parse_result = parse_expression(&args, &stack, args.src, &i);
   if (parse_result < 0) {
     if (args.dumpStack)
       stack_dump(&stack);

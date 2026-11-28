@@ -1,5 +1,6 @@
 #include "args.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 int parse_args(args_t *args, int argc, char **argv) {
@@ -12,10 +13,14 @@ int parse_args(args_t *args, int argc, char **argv) {
                "want to interpret.\n");
         printf("\tOPTIONS:\n");
         printf("\t\t--dump-stack\twhen the program crashes, print all elements "
-               "which are currently on the internal stack.\n\n");
-        return 0;
+               "which are currently on the internal stack.\n");
+        printf("\t\t--verbose\tprint verbose output (currently: output result "
+               "of every calculation).\n\n");
+        exit(0);
       } else if (strcmp(arg, "--dump-stack") == 0) {
         args->dumpStack = true;
+      } else if (strcmp(arg, "--verbose") == 0) {
+        args->verbose = true;
       } else {
         printf("error: unknown flag \"%s\". use --help for usage.\n", arg);
         return 1;

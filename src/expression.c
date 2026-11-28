@@ -6,16 +6,24 @@
 #include <string.h>
 
 #define NUM_BUF_SIZE 128
+#define BINOP_FMT(op) "%Lf " op " %Lf = %Lf"
 
-int binary_operation(stack_t *stack,
-                     stack_item_t (*func)(stack_item_t, stack_item_t)) {
+int binary_operation(stack_t *stack, args_t *args,
+                     stack_item_t (*func)(stack_item_t, stack_item_t),
+                     char *op_format) {
   if (stack->length < 2) {
     printf("error: not enough arguments on the stack.\n");
     return -1;
   }
   stack_item_t *two = stack_pop(stack);
   stack_item_t *one = stack_pop(stack);
-  stack_push(stack, func(*one, *two));
+  stack_item_t result = func(*one, *two);
+  if (args->verbose) {
+    printf(" calc: ");
+    printf(op_format, *one, *two, result);
+    printf("\n");
+  }
+  stack_push(stack, result);
   return 0;
 }
 
@@ -39,7 +47,7 @@ int parse_number_to_buf(char src[], size_t *i, char *buf, size_t *buf_i) {
   return 0;
 }
 
-int parse_expression(stack_t *dest, char src[], size_t *i) {
+int parse_expression(args_t *args, stack_t *dest, char src[], size_t *i) {
   size_t srclen = strlen(src);
   if (i == NULL || *i < 0 || *i >= srclen) {
     printf(
@@ -96,7 +104,7 @@ int parse_expression(stack_t *dest, char src[], size_t *i) {
       }
 
       stack_t expr_stack = {.items = {0}, .length = 0};
-      int result = parse_expression(&expr_stack, src, i);
+      int result = parse_expression(args, &expr_stack, src, i);
       if (result != 0)
         return result;
       if (expr_stack.length != 1) {
@@ -108,23 +116,23 @@ int parse_expression(stack_t *dest, char src[], size_t *i) {
       stack_append(dest, &expr_stack);
       break;
     case '+':
-      if (binary_operation(dest, op_add) != 0)
+      if (binary_operation(dest, args, op_add, BINOP_FMT("+")) != 0)
         return -1;
       break;
     case '-':
-      if (binary_operation(dest, op_sub) != 0)
+      if (binary_operation(dest, args, op_sub, BINOP_FMT("-")) != 0)
         return -1;
       break;
     case '*':
-      if (binary_operation(dest, op_mul) != 0)
+      if (binary_operation(dest, args, op_mul, BINOP_FMT("*")) != 0)
         return -1;
       break;
     case '/':
-      if (binary_operation(dest, op_div) != 0)
+      if (binary_operation(dest, args, op_div, BINOP_FMT("/")) != 0)
         return -1;
       break;
     case '%':
-      if (binary_operation(dest, op_mod) != 0)
+      if (binary_operation(dest, args, op_mod, BINOP_FMT("mod")) != 0)
         return -1;
       break;
     default:
