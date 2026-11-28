@@ -19,11 +19,11 @@ simple math equation solver written in c.
 - [ ] add a RNG
 - [ ] add command line flags
     - [ ] verbose output (print result for each operation as well)
-    - [ ] stack dump (enable or disable stack dumps on error messages. preferrably, the default should be no)
+    - [x] stack dump (enable or disable stack dumps on error messages. preferrably, the default should be no)
 
 ## self compile
 
 ```sh
 $ make
-$ ./spl "..."
+$ ./spl --help
 ```
