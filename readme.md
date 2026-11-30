@@ -27,7 +27,7 @@ simple math equation solver written in c.
     - [ ] max, min, clamp (`<num> <min> <max> clamp`)
     - [ ] ceil, floor, round
     - [ ] exp, ln; maybe even log2 log10
-    - [ ] fact (simple factorial, argument has to be integer)
+    - [x] fact (simple factorial, argument has to be integer)
     - [ ] root function (sqrt, cbrt, n-root?)
     - [ ] pot function (`<base> <exp> pot` -> `base^exp`)
 

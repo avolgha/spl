@@ -17,7 +17,7 @@ int unary_operation(stack_t *stack, args_t *args,
   stack_item_t *one = stack_pop(stack);
   stack_item_t result = func(*one);
   if (args->verbose) {
-    printf(" calc: ");
+    printf("calc: ");
     printf(op_format, *one, result);
     printf("\n");
   }
@@ -36,7 +36,7 @@ int binary_operation(stack_t *stack, args_t *args,
   stack_item_t *one = stack_pop(stack);
   stack_item_t result = func(*one, *two);
   if (args->verbose) {
-    printf(" calc: ");
+    printf("calc: ");
     printf(op_format, *one, *two, result);
     printf("\n");
   }
@@ -52,6 +52,21 @@ stack_item_t op_mod(stack_item_t a, stack_item_t b) { return fmod(a, b); }
 
 stack_item_t op_inv(stack_item_t a) { return 1 / a; }
 stack_item_t op_abs(stack_item_t a) { return a >= 0 ? a : -a; }
+
+stack_item_t op_fact(stack_item_t a) {
+  if (op_mod(a, 1) != 0 || a < 0) {
+    printf("error: factorial only works on natural numbers (positive + whole) "
+           "including zero.\n");
+    exit(1);
+  }
+
+  stack_item_t fact = 1;
+  for (stack_item_t n = 1; n <= a; n++) {
+    fact = fact * n;
+  }
+
+  return fact;
+}
 
 int parse_number_to_buf(char src[], size_t *i, char *buf, size_t *buf_i) {
   size_t srclen = strlen(src);
@@ -137,6 +152,12 @@ int parse_expression(args_t *args, stack_t *dest, char src[], size_t *i) {
         return -1;
       }
       (*i) += 3;
+      continue;
+    } else if (checkstr("fact", src, i)) {
+      if (unary_operation(dest, args, op_fact, "fact(%Lf) = %Lf") != 0) {
+        return -1;
+      }
+      (*i) += 4;
       continue;
     }
 
