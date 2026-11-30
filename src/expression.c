@@ -7,6 +7,13 @@
 
 #define NUM_BUF_SIZE 128
 #define BINOP_FMT(op) "%Lf " op " %Lf = %Lf"
+#define UNRY_FN_FMT(fn) fn "(%Lf) = %Lf"
+
+typedef struct {
+	char *name;
+	char *fmt;
+	stack_item_t (*func)(stack_item_t);
+} unary_operation_t;
 
 int unary_operation(stack_t *stack, args_t *args,
                     stack_item_t (*func)(stack_item_t), char *op_format) {
@@ -141,26 +148,36 @@ int parse_expression(args_t *args, stack_t *dest, char src[], size_t *i) {
       continue;
     }
 
-    if (checkstr("inv", src, i)) {
-      if (unary_operation(dest, args, op_inv, "1/%Lf = %Lf") != 0) {
-        return -1;
-      }
-      (*i) += 3;
-      continue;
-    } else if (checkstr("abs", src, i)) {
-      if (unary_operation(dest, args, op_abs, "abs(%Lf) = %Lf") != 0) {
-        return -1;
-      }
-      (*i) += 3;
-      continue;
-    } else if (checkstr("fact", src, i)) {
-      if (unary_operation(dest, args, op_fact, "fact(%Lf) = %Lf") != 0) {
-        return -1;
-      }
-      (*i) += 4;
-      continue;
-    }
+		// check for possible unary operations
+		static unary_operation_t unary_operations[] = {
+			{ .name = "inv", .func = op_inv, .fmt = "1/%Lf = %Lf" },
+			{ .name = "abs", .func = op_abs, .fmt = UNRY_FN_FMT("abs") },
+			{ .name = "fact", .func = op_fact, .fmt = UNRY_FN_FMT("fact") },
+			{ .name = "sin", .func = sinl, .fmt = UNRY_FN_FMT("sin") },
+			{ .name = "cos", .func = cosl, .fmt = UNRY_FN_FMT("cos") },
+			{ .name = "tan", .func = tanl, .fmt = UNRY_FN_FMT("tan") },
+			{ .name = "asin", .func = asinl, .fmt = UNRY_FN_FMT("asin") },
+			{ .name = "acos", .func = acosl, .fmt = UNRY_FN_FMT("acos") },
+			{ .name = "atan", .func = atanl, .fmt = UNRY_FN_FMT("atan") }
+		};
 
+		bool hit_unary_operation = false;
+		for (size_t j = 0; j < (sizeof(unary_operations)/(sizeof(unary_operations[0]))); j++) {
+			if (checkstr(unary_operations[j].name, src, i)) {
+				if (unary_operation(dest, args, unary_operations[j].func, unary_operations[j].fmt) != 0) {
+					return -1;
+				}
+				(*i) += strlen(unary_operations[j].name);
+				hit_unary_operation = true;
+				break;
+			}
+		}
+
+		if (hit_unary_operation) {
+			continue;
+		}
+
+		// check other possibilities
     switch (src[*i]) {
     case ' ':
       break;
@@ -203,7 +220,7 @@ int parse_expression(args_t *args, stack_t *dest, char src[], size_t *i) {
         return -1;
       break;
     case '!':
-      if (unary_operation(dest, args, op_fact, "fact(%Lf) = %Lf") != 0)
+      if (unary_operation(dest, args, op_fact, UNRY_FN_FMT("fact")) != 0)
         return -1;
       break;
     default:
