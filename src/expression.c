@@ -8,6 +8,23 @@
 #define NUM_BUF_SIZE 128
 #define BINOP_FMT(op) "%Lf " op " %Lf = %Lf"
 
+int unary_operation(stack_t *stack, args_t *args,
+                    stack_item_t (*func)(stack_item_t), char *op_format) {
+  if (stack->length < 1) {
+    printf("error: not enough arguments on the stack.\n");
+    return -1;
+  }
+  stack_item_t *one = stack_pop(stack);
+  stack_item_t result = func(*one);
+  if (args->verbose) {
+    printf(" calc: ");
+    printf(op_format, *one, result);
+    printf("\n");
+  }
+  stack_push(stack, result);
+  return 0;
+}
+
 int binary_operation(stack_t *stack, args_t *args,
                      stack_item_t (*func)(stack_item_t, stack_item_t),
                      char *op_format) {
@@ -33,6 +50,8 @@ stack_item_t op_mul(stack_item_t a, stack_item_t b) { return a * b; }
 stack_item_t op_div(stack_item_t a, stack_item_t b) { return a / b; }
 stack_item_t op_mod(stack_item_t a, stack_item_t b) { return fmod(a, b); }
 
+stack_item_t op_inv(stack_item_t a) { return 1 / a; }
+
 int parse_number_to_buf(char src[], size_t *i, char *buf, size_t *buf_i) {
   size_t srclen = strlen(src);
   while (isdigit(src[*i]) && *i < srclen) {
@@ -45,6 +64,18 @@ int parse_number_to_buf(char src[], size_t *i, char *buf, size_t *buf_i) {
     buf[(*buf_i)++] = src[(*i)++];
   }
   return 0;
+}
+
+bool checkstr(char check[], char src[], size_t *i) {
+  size_t srclen = strlen(src);
+  size_t checklen = strlen(check);
+  if (checklen + (*i) > srclen)
+    return false;
+
+  for (size_t j = 0; j < checklen; j++)
+    if (src[(*i) + j] != check[j])
+      return false;
+  return true;
 }
 
 int parse_expression(args_t *args, stack_t *dest, char src[], size_t *i) {
@@ -94,19 +125,10 @@ int parse_expression(args_t *args, stack_t *dest, char src[], size_t *i) {
       continue;
     }
 
-    if ((srclen - *i) >= 3 && src[(*i) + 0] == 'i' && src[(*i) + 1] == 'n' &&
-        src[(*i) + 2] == 'v') {
-      if (dest->length < 1) {
-        printf("error: not enough arguments on the stack.\n");
+    if (checkstr("inv", src, i)) {
+      if (unary_operation(dest, args, op_inv, "1/%Lf = %Lf") != 0) {
         return -1;
       }
-
-      stack_item_t *item = stack_pop(dest);
-      stack_item_t result = 1 / (*item);
-      if (args->verbose) {
-        printf(" calc: 1/%Lf = %Lf\n", *item, result);
-      }
-      stack_push(dest, result);
       (*i) += 3;
       continue;
     }
