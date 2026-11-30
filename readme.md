@@ -23,7 +23,7 @@ simple math equation solver written in c.
 - [x] implement unary operator `inv` (calculate inverses via 1/x)
 - [ ] implement simple math functions (those are just binary or unary operators, e.g. `(3 5 max)`)
     - [ ] trigonometry: sin, cos, tan + inverses
-    - [ ] abs
+    - [x] abs
     - [ ] max, min, clamp (`<num> <min> <max> clamp`)
     - [ ] ceil, floor, round
     - [ ] exp, ln; maybe even log2 log10

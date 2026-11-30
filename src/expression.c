@@ -51,6 +51,7 @@ stack_item_t op_div(stack_item_t a, stack_item_t b) { return a / b; }
 stack_item_t op_mod(stack_item_t a, stack_item_t b) { return fmod(a, b); }
 
 stack_item_t op_inv(stack_item_t a) { return 1 / a; }
+stack_item_t op_abs(stack_item_t a) { return a >= 0 ? a : -a; }
 
 int parse_number_to_buf(char src[], size_t *i, char *buf, size_t *buf_i) {
   size_t srclen = strlen(src);
@@ -127,6 +128,12 @@ int parse_expression(args_t *args, stack_t *dest, char src[], size_t *i) {
 
     if (checkstr("inv", src, i)) {
       if (unary_operation(dest, args, op_inv, "1/%Lf = %Lf") != 0) {
+        return -1;
+      }
+      (*i) += 3;
+      continue;
+    } else if (checkstr("abs", src, i)) {
+      if (unary_operation(dest, args, op_abs, "abs(%Lf) = %Lf") != 0) {
         return -1;
       }
       (*i) += 3;
