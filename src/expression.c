@@ -202,6 +202,10 @@ int parse_expression(args_t *args, stack_t *dest, char src[], size_t *i) {
       if (binary_operation(dest, args, op_mod, BINOP_FMT("mod")) != 0)
         return -1;
       break;
+    case '!':
+      if (unary_operation(dest, args, op_fact, "fact(%Lf) = %Lf") != 0)
+        return -1;
+      break;
     default:
       printf("error: unknown operator '%c' (pos: %zu, code: %d).\n", src[*i],
              *i, src[*i]);
