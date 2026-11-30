@@ -94,6 +94,23 @@ int parse_expression(args_t *args, stack_t *dest, char src[], size_t *i) {
       continue;
     }
 
+    if ((srclen - *i) >= 3 && src[(*i) + 0] == 'i' && src[(*i) + 1] == 'n' &&
+        src[(*i) + 2] == 'v') {
+      if (dest->length < 1) {
+        printf("error: not enough arguments on the stack.\n");
+        return -1;
+      }
+
+      stack_item_t *item = stack_pop(dest);
+      stack_item_t result = 1 / (*item);
+      if (args->verbose) {
+        printf(" calc: 1/%Lf = %Lf\n", *item, result);
+      }
+      stack_push(dest, result);
+      (*i) += 3;
+      continue;
+    }
+
     switch (src[*i]) {
     case ' ':
       break;

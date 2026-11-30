@@ -20,7 +20,7 @@ simple math equation solver written in c.
     - [x] verbose output (print result for each operation as well)
     - [x] stack dump (enable or disable stack dumps on error messages. preferrably, the default should be no)
 - [ ] implement a RNG (`<min> <max> rng` -> `op_rand(min, max) = min + rand() * (max - min)`)
-- [ ] implement unary operator `inv` (calculate inverses via 1/x)
+- [x] implement unary operator `inv` (calculate inverses via 1/x)
 - [ ] implement simple math functions (those are just binary or unary operators, e.g. `(3 5 max)`)
     - [ ] trigonometry: sin, cos, tan + inverses
     - [ ] abs
