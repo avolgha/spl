@@ -10,9 +10,11 @@ int main(int argc, char **argv) {
     return 1;
   }
 
+  registry_t registry = {1.0};
+
   stack_t stack = {.items = {0}, .length = 0};
   size_t i = 0;
-  int parse_result = parse_expression(&args, &stack, args.src, &i);
+  int parse_result = parse_expression(&args, &stack, &registry, args.src, &i);
   if (parse_result < 0) {
     if (args.dumpStack)
       stack_dump(&stack);

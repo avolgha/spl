@@ -10,9 +10,9 @@
 #define UNRY_FN_FMT(fn) fn "(%Lf) = %Lf"
 
 typedef struct {
-	char *name;
-	char *fmt;
-	stack_item_t (*func)(stack_item_t);
+  char *name;
+  char *fmt;
+  stack_item_t (*func)(stack_item_t);
 } unary_operation_t;
 
 int unary_operation(stack_t *stack, args_t *args,
@@ -101,7 +101,8 @@ bool checkstr(char check[], char src[], size_t *i) {
   return true;
 }
 
-int parse_expression(args_t *args, stack_t *dest, char src[], size_t *i) {
+int parse_expression(args_t *args, stack_t *dest, registry_t *registry,
+                     char src[], size_t *i) {
   size_t srclen = strlen(src);
   if (i == NULL || *i < 0 || *i >= srclen) {
     printf(
@@ -138,7 +139,7 @@ int parse_expression(args_t *args, stack_t *dest, char src[], size_t *i) {
       errno = 0;
       stack_item_t num = strtold(buf, &e);
       if (*e != '\0' || errno != 0) {
-        printf("error: could not parse input as long double. (input=\"%s\")",
+        printf("error: could not parse input as long double. (input=\"%s\")\n",
                buf);
         return -1;
       }
@@ -148,36 +149,66 @@ int parse_expression(args_t *args, stack_t *dest, char src[], size_t *i) {
       continue;
     }
 
-		// check for possible unary operations
-		static unary_operation_t unary_operations[] = {
-			{ .name = "inv", .func = op_inv, .fmt = "1/%Lf = %Lf" },
-			{ .name = "abs", .func = op_abs, .fmt = UNRY_FN_FMT("abs") },
-			{ .name = "fact", .func = op_fact, .fmt = UNRY_FN_FMT("fact") },
-			{ .name = "sin", .func = sinl, .fmt = UNRY_FN_FMT("sin") },
-			{ .name = "cos", .func = cosl, .fmt = UNRY_FN_FMT("cos") },
-			{ .name = "tan", .func = tanl, .fmt = UNRY_FN_FMT("tan") },
-			{ .name = "asin", .func = asinl, .fmt = UNRY_FN_FMT("asin") },
-			{ .name = "acos", .func = acosl, .fmt = UNRY_FN_FMT("acos") },
-			{ .name = "atan", .func = atanl, .fmt = UNRY_FN_FMT("atan") }
-		};
+    // check for registry entries
+    if (src[*i] == '$' && (src[(*i) + 1] >= '0' && src[(*i) + 1] <= '9') &&
+        registry != NULL) {
+      (*i)++;
 
-		bool hit_unary_operation = false;
-		for (size_t j = 0; j < (sizeof(unary_operations)/(sizeof(unary_operations[0]))); j++) {
-			if (checkstr(unary_operations[j].name, src, i)) {
-				if (unary_operation(dest, args, unary_operations[j].func, unary_operations[j].fmt) != 0) {
-					return -1;
-				}
-				(*i) += strlen(unary_operations[j].name);
-				hit_unary_operation = true;
-				break;
-			}
-		}
+      char buf[16];
+      size_t buf_i = 0;
+      if (parse_number_to_buf(src, i, buf, &buf_i) != 0)
+        return -1;
+      buf[buf_i] = '\0';
 
-		if (hit_unary_operation) {
-			continue;
-		}
+      errno = 0;
+      char *e;
+      size_t j = strtol(buf, &e, 10);
+      if (errno == ERANGE || e == buf || *e != '\0') {
+        printf(
+            "error: could not parse index for registry entry. (input=\"%s\")\n",
+            buf);
+        return -1;
+      }
 
-		// check other possibilities
+      if (j < 0 || j >= (sizeof(*registry) / sizeof((*registry)[0]))) {
+        printf("error: registry index out of bounds.\n");
+        return -1;
+      }
+
+      stack_push(dest, (*registry)[j]);
+    }
+
+    // check for possible unary operations
+    static unary_operation_t unary_operations[] = {
+        {.name = "inv", .func = op_inv, .fmt = "1/%Lf = %Lf"},
+        {.name = "abs", .func = op_abs, .fmt = UNRY_FN_FMT("abs")},
+        {.name = "fact", .func = op_fact, .fmt = UNRY_FN_FMT("fact")},
+        {.name = "sin", .func = sinl, .fmt = UNRY_FN_FMT("sin")},
+        {.name = "cos", .func = cosl, .fmt = UNRY_FN_FMT("cos")},
+        {.name = "tan", .func = tanl, .fmt = UNRY_FN_FMT("tan")},
+        {.name = "asin", .func = asinl, .fmt = UNRY_FN_FMT("asin")},
+        {.name = "acos", .func = acosl, .fmt = UNRY_FN_FMT("acos")},
+        {.name = "atan", .func = atanl, .fmt = UNRY_FN_FMT("atan")}};
+
+    bool hit_unary_operation = false;
+    for (size_t j = 0;
+         j < (sizeof(unary_operations) / (sizeof(unary_operations[0]))); j++) {
+      if (checkstr(unary_operations[j].name, src, i)) {
+        if (unary_operation(dest, args, unary_operations[j].func,
+                            unary_operations[j].fmt) != 0) {
+          return -1;
+        }
+        (*i) += strlen(unary_operations[j].name);
+        hit_unary_operation = true;
+        break;
+      }
+    }
+
+    if (hit_unary_operation) {
+      continue;
+    }
+
+    // check other possibilities
     switch (src[*i]) {
     case ' ':
       break;
@@ -188,13 +219,12 @@ int parse_expression(args_t *args, stack_t *dest, char src[], size_t *i) {
       }
 
       stack_t expr_stack = {.items = {0}, .length = 0};
-      int result = parse_expression(args, &expr_stack, src, i);
+      int result = parse_expression(args, &expr_stack, registry, src, i);
       if (result != 0)
         return result;
       if (expr_stack.length != 1) {
         printf("error: all items on the stack need to be used. "
                "(expression.c:83)\n");
-        stack_dump(&expr_stack);
         return -1;
       }
       stack_append(dest, &expr_stack);
